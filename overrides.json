@@ -1,0 +1,19 @@
+{
+  "_comment": "Ajustes pontuais por Player ID (executados apos a normalizacao de ligas).",
+  "players": {
+    "121259": {
+      "name": "Hugo Souza",
+      "attrs": {
+        "GKAwareness": 80,
+        "GKCatching": 78,
+        "GKClearing": 77,
+        "GKReflexes": 84,
+        "GKReach": 79,
+        "KickingPower": 76,
+        "Jump": 76,
+        "PhysicalContact": 77
+      },
+      "skills": [28, 29, 31, 33, 41]
+    }
+  }
+}
