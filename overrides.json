@@ -1,0 +1,9 @@
+{
+  "_comment": "Ajustes pontuais por Player ID (executados apos a normalizacao de ligas).",
+  "players": {
+    "121259": {
+      "name": "Hugo Souza",
+      "skills": [28, 29, 31, 33, 41]
+    }
+  }
+}

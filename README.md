@@ -1,0 +1,31 @@
+# BMPES Global Rebalancer
+
+Pipeline agnóstico à versão do BMPES (16.1, 16.2+) para normalização Gaussiana global de OVRs, saneamento estrito de idades congeladas, limpeza de *PlayerSkills* e preenchimento/ajuste de Valor de Mercado via *Surrogate Model* em `EDIT00000000` e `Player.bin`.
+
+## Como rodar ao atualizar o BMPES (ex.: 16.2, 16.3)
+
+1. Instale a nova versão do BMPES normalmente e abra/feche o jogo uma vez se precisar gerar o `EDIT00000000` atualizado.
+2. Rode os testes unitários:
+   ```powershell
+   python -m unittest discover -v
+   ```
+3. Rode primeiro em modo simulação (`--dry-run`, não altera nenhum arquivo):
+   ```powershell
+   python bmpes_balance.py --dry-run
+   ```
+4. Se os números por liga estiverem coerentes, aplique (cria backups `.bak` com data/hora automaticamente):
+   ```powershell
+   python bmpes_balance.py --apply
+   ```
+
+## Arquitetura do pipeline
+- **Normalização Gaussiana Global (`z-score` por liga/tier em `config.json`)**: lê `CompetitionEntry.bin` por prioridade de competição doméstica, preserva as Top 5 ligas europeias como âncora e projeta cada liga/tier para `gaussian_targets` (+ `tier_max_ovr` opcional para residuais), aplicando `physical_drop_scale: 0.50` e `gk_soft_drop_tiers` apenas em divisões inferiores (`BR_B`, `ARG`, `BR_C`, `BR_D`, `OSA`, etc. — mantendo Série A e Europa intactas nos goleiros).
+- **Idades congeladas (`ref_2020_ages.json`)**: exige correspondência estrita de nome + sobrenome (`extract_name` no offset `+54` + `names_match`) e `age >= 22` antes de atualizar idades paradas de 2020 para `target_year`.
+- **Surrogate Model de Valor de Mercado (`Player.bin`)**: regressão log-linear robusta (Huber IRLS) treinada em tempo de execução direto nos valores limpos do Transfermarkt da própria base pós-Gaussiana (`OVR × Idade × Posição × Liga`), preenchendo zeros/valores quebrados abaixo do piso e contendo exageros apenas fora do Top 5 Europa quando houve queda real de OVR.
+- **Segurança & Overrides**: trava de idempotência por SHA-256 (`applied_manifest.json`, contornável com `--force`), escrita atômica, backups `.bak` e ajustes pontuais em `overrides.json` (ex.: Hugo Souza `121259` com `S33`).
+
+## Opções úteis
+- `--no-age-fix`: pula o ajuste de idades congeladas.
+- `--no-overrides`: pula o `overrides.json`.
+- `--force`: permite `--apply` mesmo quando os arquivos coincidem com um hash em `applied_manifest.json`.
+- `--edit <caminho>` / `--pesdb <pasta>`: aponta para caminhos alternativos.
