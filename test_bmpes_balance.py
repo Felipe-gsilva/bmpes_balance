@@ -3,7 +3,16 @@
 import json
 import os
 import struct
+import tempfile
 import unittest
+
+from klashman_tactics import (
+    ALIASES,
+    inject_single_team_tactics,
+    match_klashman_files,
+    norm_team_name,
+    permute_starting_xi,
+)
 
 from bmpes_balance import (
     ATTRS,
@@ -147,6 +156,133 @@ class TestBalanceHelpers(unittest.TestCase):
             len(mv_features(75, 25, 2, 9, learned_cids)),
             14 + (len(learned_cids) - 1),
         )
+
+
+def _make_tactics_record(tid: int, f1_pos: list[int], xi: list[int], fill_byte: int = 0x11) -> bytearray:
+    rec = bytearray(628)
+    struct.pack_into("<I", rec, 0, tid)
+    for p_off in (4, 164, 324):
+        rec[p_off : p_off + 11] = bytes(f1_pos)
+        rec[p_off + 11 : p_off + 13] = b"\x03\x34"
+        rec[p_off + 33 : p_off + 44] = bytes(f1_pos)
+        rec[p_off + 66 : p_off + 77] = bytes(f1_pos)
+        rec[p_off + 140 : p_off + 145] = bytes([fill_byte & 0x0A] * 5)
+    rec[160] = 1
+    rec[484:495] = bytes(xi)
+    rec[495:524] = bytes((11 + i) & 0x3F for i in range(29))
+    rec[524:534] = bytes([xi[1], xi[2], xi[3], xi[1], xi[2], xi[3], 255, 255, 255, xi[0]])
+    rec[536:538] = bytes([1, 1]) if tid >= 100 else bytes([0, 0])
+    return rec
+
+
+class TestKlashmanTactics(unittest.TestCase):
+    def test_norm_and_aliases(self) -> None:
+        self.assertEqual(norm_team_name("BRØNDBY"), norm_team_name("Brondby IF"))
+        self.assertEqual(ALIASES.get(norm_team_name("FC Kbenhavn")), norm_team_name("KØBENHAVN"))
+        self.assertEqual(ALIASES.get(norm_team_name("Brazil")), norm_team_name("BRASIL"))
+        self.assertEqual(ALIASES.get(norm_team_name("Netherlands")), norm_team_name("HOLANDA"))
+        self.assertEqual(ALIASES.get(norm_team_name("Eintracht Frankfurt")), norm_team_name("EINTRACH FRANKFURT"))
+        self.assertEqual(ALIASES.get(norm_team_name("FC Union Berlin")), norm_team_name("UNION BERLINER"))
+        self.assertEqual(ALIASES.get(norm_team_name("Vitoria Sport Clube")), norm_team_name("VITORIA GUIMARAES"))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for fname in (
+                "111-Deportivo La Coruna.PES2021_tactics",
+                "1013-Kuwait.PES2021_tactics",
+                "10-Netherlands.PES2021_tactics",
+                "226-Eintracht Frankfurt.PES2021_tactics",
+            ):
+                with open(os.path.join(tmpdir, fname), "wb") as f:
+                    f.write(bytes(_make_tactics_record(1, [0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 12], list(range(11)))))
+
+            bmpes_teams = {
+                10: "HOLANDA",
+                111: "SEATTLE SOUNDERS",
+                1013: "NOVA CALEDÔNIA",
+                2356: "EINTRACH FRANKFURT",
+            }
+            tact_offsets = {tid: tid * 628 for tid in bmpes_teams}
+            matched, skipped = match_klashman_files(tmpdir, bmpes_teams, tact_offsets)
+
+            matched_map = {m["bmpes_tid"]: m for m in matched}
+            self.assertEqual(set(matched_map.keys()), {10, 2356})
+            self.assertEqual(matched_map[10]["kind"], "exact")
+            self.assertEqual(matched_map[2356]["kind"], "remap")
+            self.assertNotIn(111, matched_map)
+            self.assertNotIn(1013, matched_map)
+            self.assertEqual(len(skipped), 2)
+
+    def test_permute_starting_xi_real_madrid_and_3cb(self) -> None:
+        # Real Madrid slot order swap:
+        # BMPES: [GK, CB, CB, RB, LB, CMF, DMF, AMF, RWF, LWF, CF]
+        # KLASH: [GK, DMF, CB, CB, AMF, CMF, RB, LB, RWF, LWF, CF]
+        b_pos_rm = [0, 1, 1, 3, 2, 5, 4, 8, 10, 9, 12]
+        k_pos_rm = [0, 4, 1, 1, 8, 5, 3, 2, 10, 9, 12]
+        old_xi_rm = [0, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        b_rec_rm = _make_tactics_record(109, b_pos_rm, old_xi_rm)
+        k_rec_rm = _make_tactics_record(109, k_pos_rm, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+
+        new_xi_rm = permute_starting_xi(bytes(b_rec_rm), bytes(k_rec_rm))
+        # Expect: slot1=DMF(15), slot2..3={10,11}, slot4=AMF(16), slot5=CMF(14), slot6=RB(12), slot7=LB(13), 8=17, 9=18, 10=19
+        self.assertEqual(new_xi_rm[0], 0)
+        self.assertEqual(new_xi_rm[1], 15)
+        self.assertEqual(set(new_xi_rm[2:4]), {10, 11})
+        self.assertEqual(new_xi_rm[4], 16)
+        self.assertEqual(new_xi_rm[5], 14)
+        self.assertEqual(new_xi_rm[6], 12)
+        self.assertEqual(new_xi_rm[7], 13)
+        self.assertEqual(new_xi_rm[8:11], [17, 18, 19])
+        self.assertEqual(sorted(new_xi_rm), sorted(old_xi_rm))
+
+        # Chelsea 4-back -> 3-CB shift: verify invariants & no winger/CF gets forced into CB
+        b_pos_ch = [0, 1, 1, 3, 2, 4, 5, 8, 10, 9, 12]
+        k_pos_ch = [0, 1, 1, 1, 3, 2, 4, 4, 8, 8, 12]
+        old_xi_ch = [5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11]
+        b_rec_ch = _make_tactics_record(102, b_pos_ch, old_xi_ch)
+        k_rec_ch = _make_tactics_record(102, k_pos_ch, list(range(11)))
+        new_xi_ch = permute_starting_xi(bytes(b_rec_ch), bytes(k_rec_ch))
+        self.assertEqual(new_xi_ch[0], 5)
+        self.assertEqual(sorted(new_xi_ch), sorted(old_xi_ch))
+        # CF (sq 11) stays at CF (slot 10), and wingers (9, 10) never land on CB (slots 1..3)
+        self.assertEqual(new_xi_ch[10], 11)
+        self.assertTrue({9, 10}.isdisjoint(set(new_xi_ch[1:4])))
+
+    def test_inject_preserves_invariants_and_remaps_targeted_adv_instr(self) -> None:
+        b_pos = [0, 1, 1, 3, 2, 5, 4, 8, 10, 9, 12]
+        k_pos = [0, 4, 1, 1, 8, 5, 3, 2, 10, 9, 12]
+        old_xi = [2, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        b_rec = _make_tactics_record(2356, b_pos, old_xi, fill_byte=0x03)
+        k_rec = _make_tactics_record(226, k_pos, [0, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], fill_byte=0x09)
+        # P1 AdvInstr slot 0: targeted instr=10 on Klashman XI slot 8 (k_sq=27 -> RWF -> BMPES sq 17)
+        struct.pack_into("<II", k_rec, 112, 10, 0xFFFFFF00 | 27)
+        # P1 AdvInstr slot 1: stale targeted instr=15 targeting k_sq=35 (not in Klashman Starting XI)
+        struct.pack_into("<II", k_rec, 120, 15, 0xFFFFFF00 | 35)
+        # P1 AdvInstr slot 2: team-wide instr=6 (arg=0)
+        struct.pack_into("<II", k_rec, 128, 6, 0)
+
+        out, info = inject_single_team_tactics(bytes(b_rec), bytes(k_rec))
+
+        # Preserve tid, bench, captains/set-pieces, padding
+        self.assertEqual(out[0:4], b_rec[0:4])
+        self.assertEqual(out[495:524], b_rec[495:524])
+        self.assertEqual(out[524:534], b_rec[524:534])
+        self.assertEqual(out[540:628], b_rec[540:628])
+
+        # Sliders and support flags come from Klashman
+        self.assertEqual(out[144:149], k_rec[144:149])
+        self.assertEqual(out[534:540], k_rec[534:540])
+
+        # Remapped AdvInstr: k_sq=27 was formation slot 8 (RWF), BMPES RWF is sq=17
+        instr0, arg0 = struct.unpack_from("<II", out, 112)
+        self.assertEqual((instr0, arg0), (10, 0xFFFFFF00 | 17))
+        # Stale bench targeted AdvInstr cleared safely
+        instr1, arg1 = struct.unpack_from("<II", out, 120)
+        self.assertEqual((instr1, arg1), (0, 0xFFFFFF00))
+        # Team-wide instruction preserved
+        instr2, arg2 = struct.unpack_from("<II", out, 128)
+        self.assertEqual((instr2, arg2), (6, 0))
+        self.assertEqual(info["adv_remapped"], 1)
+        self.assertEqual(info["adv_cleared"], 1)
 
 
 if __name__ == "__main__":

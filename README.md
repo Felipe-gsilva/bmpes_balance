@@ -22,10 +22,20 @@ Pipeline agnóstico à versão do BMPES (16.1, 16.2+) para normalização Gaussi
 - **Normalização Gaussiana Global (`z-score` por liga/tier em `config.json`)**: lê `CompetitionEntry.bin` por prioridade de competição doméstica, preserva as Top 5 ligas europeias como âncora e projeta cada liga/tier para `gaussian_targets` (+ `tier_max_ovr` opcional para residuais), aplicando `physical_drop_scale: 0.50` e `gk_soft_drop_tiers` apenas em divisões inferiores (`BR_B`, `ARG`, `BR_C`, `BR_D`, `OSA`, etc. — mantendo Série A e Europa intactas nos goleiros).
 - **Idades congeladas (`ref_2020_ages.json`)**: exige correspondência estrita de nome + sobrenome (`extract_name` no offset `+54` + `names_match`) e `age >= 22` antes de atualizar idades paradas de 2020 para `target_year`.
 - **Surrogate Model de Valor de Mercado (`Player.bin`)**: regressão log-linear robusta (Huber IRLS) treinada em tempo de execução direto nos valores limpos do Transfermarkt da própria base pós-Gaussiana (`OVR × Idade × Posição × Liga`), preenchendo zeros/valores quebrados abaixo do piso e contendo exageros apenas fora do Top 5 Europa quando houve queda real de OVR.
+- **Táticas Klashman 26/27 (`klashman_tactics.py`)**: injeta apenas os 3 presets táticos fluidos (`[4:484]`) e flags de suporte (`[534:540]`) para times casados por ID+nome verificado ou alias/nome único, reordenando o XI titular do BMPES por custo posicional mínimo para encaixar na nova formação enquanto preserva titulares, reservas, capitães, batedores e atributos intactos.
 - **Segurança & Overrides**: trava de idempotência por SHA-256 (`applied_manifest.json`, contornável com `--force`), escrita atômica, backups `.bak` e ajustes pontuais em `overrides.json` (ex.: Hugo Souza `121259` com `S33`).
+
+## Táticas isoladas (`klashman_tactics.py`)
+Para reimportar apenas as táticas (sem mexer em OVRs/idades/`Player.bin`) em um `EDIT00000000` já balanceado:
+```powershell
+python klashman_tactics.py --dry-run
+python klashman_tactics.py --apply
+```
 
 ## Opções úteis
 - `--no-age-fix`: pula o ajuste de idades congeladas.
 - `--no-overrides`: pula o `overrides.json`.
+- `--no-tactics`: pula a injeção de táticas Klashman no `bmpes_balance.py`.
+- `--tactics-dir <pasta>`: aponta para uma pasta alternativa com arquivos `*.PES2021_tactics`.
 - `--force`: permite `--apply` mesmo quando os arquivos coincidem com um hash em `applied_manifest.json`.
 - `--edit <caminho>` / `--pesdb <pasta>`: aponta para caminhos alternativos.

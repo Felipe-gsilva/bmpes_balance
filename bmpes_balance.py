@@ -13,6 +13,7 @@ import struct
 import unicodedata
 import zlib
 
+from klashman_tactics import apply_tactics_to_edit_buffer
 from pes21_crypto import decrypt_pes21_bytes, encrypt_pes21_parts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -337,6 +338,8 @@ def main() -> None:
     ap.add_argument("--force", action="store_true", help="Allow --apply even if files match a previous applied hash")
     ap.add_argument("--no-age-fix", action="store_true")
     ap.add_argument("--no-overrides", action="store_true")
+    ap.add_argument("--tactics-dir", help="Override folder containing Klashman *.PES2021_tactics files")
+    ap.add_argument("--no-tactics", action="store_true", help="Skip Klashman tactical preset injection")
     args = ap.parse_args()
 
     with open(args.config, encoding="utf-8") as f:
@@ -559,6 +562,12 @@ def main() -> None:
         if ovr0 > 45:
             after_groups.setdefault(g_lbl, []).append(ovr1)
 
+    tactics_report = None
+    tactics_dir_raw = args.tactics_dir or cfg.get("tactics_dir", "")
+    tactics_dir = os.path.expanduser(tactics_dir_raw) if tactics_dir_raw else ""
+    if cfg.get("tactics_enabled", False) and not args.no_tactics and tactics_dir and os.path.isdir(tactics_dir):
+        tactics_report = apply_tactics_to_edit_buffer(buf, tactics_dir, ce_bytes=ce, leagues_cfg=leagues_cfg)
+
     # 5. Self-sufficient Huber Log-Linear Market Value Surrogate on Player.bin
     p_raw = bytearray(zlib.decompress(pbin_cur[16:]))
     if cfg.get("mv_surrogate_enabled", True):
@@ -619,6 +628,13 @@ def main() -> None:
         print(f"  league_mults(vs PL=1.00)={mv_diag['league_mults']}")
     else:
         print("MV Surrogate: disabled")
+    if tactics_report is not None:
+        print(
+            f"Klashman Tactics: matched={tactics_report['matched_total']} "
+            f"(exact={tactics_report['exact_count']}, remapped={tactics_report['remap_count']}, "
+            f"xi_reordered={tactics_report['xi_reordered']}, "
+            f"adv_remapped={tactics_report['adv_remapped']}, adv_cleared={tactics_report['adv_cleared']})"
+        )
     print(f"Summary stats: {stats}")
     print("\nLeague OVR report (before -> after, ovr0 > 45):")
     for g_lbl in ordered_labels:
@@ -655,6 +671,8 @@ def main() -> None:
             "pbin_sha256_before": pbin_sha_before,
             "pbin_sha256_after": sha256_bytes(new_pbin_blob),
         }
+        if tactics_report is not None:
+            manifest_data["tactics_matched"] = tactics_report["matched_total"]
         atomic_write_bytes(manifest_path, json.dumps(manifest_data, indent=2).encode("utf-8"))
         print(f"\nApplied! Backups saved with suffix .{ts}.bak")
     else:

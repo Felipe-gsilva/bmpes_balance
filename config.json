@@ -110,5 +110,7 @@
   "mv_ceiling_ratio": 3.50,
   "mv_ceiling_cap_mult": 2.20,
   "mv_ceiling_min_ovr_drop": 3,
-  "mv_min_train_per_league": 25
+  "mv_min_train_per_league": 25,
+  "tactics_enabled": true,
+  "tactics_dir": "C:/Users/Felipe Gomes/.gemini/antigravity/scratch/pestactics_klashman/PC PES 2021 Tactics mass export import by zlac #PESTACTICS 2025 2026 FL26 EDITION/importer/imports"
 }
