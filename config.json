@@ -119,7 +119,8 @@
   "sider_mods": {
     "disable_cpk_roots": [
       ".\\livecpk\\New Model_Global",
-      ".\\livecpk\\Global Model Final"
+      ".\\livecpk\\Global Model Final",
+      ".\\livecpk\\real turf"
     ],
     "cpk_roots": [
       {
@@ -143,9 +144,16 @@
       },
       {
         "position": "before",
+        "anchor": ".\\BMPES\\Servidor de Redes",
+        "entries": [
+          ".\\livecpk\\PITCH SOUND"
+        ]
+      },
+      {
+        "position": "before",
         "anchor": ".\\BMPES\\Servidor de gramados",
         "entries": [
-          ".\\livecpk\\real turf"
+          ".\\livecpk\\Ultimate_ATM"
         ]
       }
     ],
@@ -155,7 +163,9 @@
         "anchor": "lib\\nesalib.lua",
         "entries": [
           "Dynamic_Difficulty.lua",
-          "AI_Tweaks.lua"
+          "AI_Tweaks.lua",
+          "GFX_lod.lua",
+          "reactive_nets_physics.lua"
         ]
       },
       {
@@ -163,6 +173,13 @@
         "anchor": "Servidor de Uniformes KITSERVER.lua",
         "entries": [
           "kitglobal.lua"
+        ]
+      },
+      {
+        "position": "before",
+        "anchor": "Servidor de Estadios.lua",
+        "entries": [
+          "WeatherConditions.lua"
         ]
       },
       {
