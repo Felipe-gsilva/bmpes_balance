@@ -155,8 +155,7 @@
         "anchor": "lib\\nesalib.lua",
         "entries": [
           "Dynamic_Difficulty.lua",
-          "AI_Tweaks.lua",
-          "cloth-fx.lua"
+          "AI_Tweaks.lua"
         ]
       },
       {
