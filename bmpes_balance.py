@@ -15,6 +15,7 @@ import zlib
 
 from klashman_tactics import apply_tactics_to_edit_buffer
 from pes21_crypto import decrypt_pes21_bytes, encrypt_pes21_parts
+from sider_sync import atomic_write_bytes, sync_sider_ini
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -275,13 +276,6 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def atomic_write_bytes(path: str, data: bytes) -> None:
-    tmp_path = f"{path}.tmp"
-    with open(tmp_path, "wb") as f:
-        f.write(data)
-    os.replace(tmp_path, path)
-
-
 def build_league_mappings(cfg: dict, ce: bytes, buf: bytearray) -> tuple[dict[int, dict], dict[int, int], set[int]]:
     leagues_cfg = {int(k): v for k, v in cfg["leagues"].items()}
     cid_rank = {int(cid): idx for idx, cid in enumerate(cfg["leagues"].keys())}
@@ -340,6 +334,8 @@ def main() -> None:
     ap.add_argument("--no-overrides", action="store_true")
     ap.add_argument("--tactics-dir", help="Override folder containing Klashman *.PES2021_tactics files")
     ap.add_argument("--no-tactics", action="store_true", help="Skip Klashman tactical preset injection")
+    ap.add_argument("--game-dir", help="Override PES 2021 installation folder containing sider.ini")
+    ap.add_argument("--no-sider-sync", action="store_true", help="Skip sider.ini and PES21_Hook EDIT sync")
     args = ap.parse_args()
 
     with open(args.config, encoding="utf-8") as f:
@@ -355,6 +351,7 @@ def main() -> None:
 
     edit_path = os.path.expanduser(args.edit or cfg["edit_path"])
     pesdb_dir = os.path.expanduser(args.pesdb or cfg["pesdb_dir"])
+    game_dir = os.path.expanduser(args.game_dir or cfg.get("game_dir", ""))
     pbin_path = os.path.join(pesdb_dir, "Player.bin")
     ce_path = os.path.join(pesdb_dir, "CompetitionEntry.bin")
     manifest_path = os.path.join(HERE, "applied_manifest.json")
@@ -628,12 +625,28 @@ def main() -> None:
         print(f"  league_mults(vs PL=1.00)={mv_diag['league_mults']}")
     else:
         print("MV Surrogate: disabled")
+    sider_report = None
+    if (
+        not args.no_sider_sync
+        and cfg.get("sider_sync_enabled", True)
+        and game_dir
+        and os.path.isfile(os.path.join(game_dir, "sider.ini"))
+    ):
+        sider_report = sync_sider_ini(game_dir, cfg.get("sider_mods", {}), apply=bool(args.apply))
+
     if tactics_report is not None:
         print(
             f"Klashman Tactics: matched={tactics_report['matched_total']} "
             f"(exact={tactics_report['exact_count']}, remapped={tactics_report['remap_count']}, "
             f"xi_reordered={tactics_report['xi_reordered']}, "
             f"adv_remapped={tactics_report['adv_remapped']}, adv_cleared={tactics_report['adv_cleared']})"
+        )
+    if sider_report is not None:
+        print(
+            f"Sider sync: changed={sider_report['changed']}, "
+            f"added_cpk={sider_report['added_cpk']}, disabled_cpk={sider_report['disabled_cpk']}, "
+            f"added_lua={sider_report['added_lua']}, already_present={sider_report['already_present']}, "
+            f"missing_on_disk={sider_report['missing_on_disk']}"
         )
     print(f"Summary stats: {stats}")
     print("\nLeague OVR report (before -> after, ovr0 > 45):")
@@ -662,6 +675,27 @@ def main() -> None:
         atomic_write_bytes(edit_path, new_edit_blob)
         atomic_write_bytes(pbin_path, new_pbin_blob)
 
+        pes21_hook_synced = False
+        pes21_hook_dir = os.path.join(game_dir, "PES21_Hook") if game_dir else ""
+        if (
+            not args.no_sider_sync
+            and cfg.get("sync_pes21_hook_edit", True)
+            and pes21_hook_dir
+            and os.path.isdir(pes21_hook_dir)
+        ):
+            hook_edit_path = os.path.join(pes21_hook_dir, os.path.basename(edit_path))
+            new_edit_sha = sha256_bytes(new_edit_blob)
+            hook_sha = None
+            if os.path.isfile(hook_edit_path):
+                with open(hook_edit_path, "rb") as f:
+                    hook_sha = sha256_bytes(f.read())
+            if hook_sha != new_edit_sha:
+                if os.path.isfile(hook_edit_path):
+                    shutil.copy2(hook_edit_path, f"{hook_edit_path}.{ts}.bak")
+                atomic_write_bytes(hook_edit_path, new_edit_blob)
+                pes21_hook_synced = True
+                print(f"Synced {os.path.basename(edit_path)} -> {hook_edit_path}")
+
         manifest_data = {
             "applied_at": ts,
             "edit_path": edit_path,
@@ -673,6 +707,15 @@ def main() -> None:
         }
         if tactics_report is not None:
             manifest_data["tactics_matched"] = tactics_report["matched_total"]
+        if sider_report is not None:
+            manifest_data["sider_sync"] = {
+                "changed": sider_report["changed"],
+                "added_cpk": sider_report["added_cpk"],
+                "disabled_cpk": sider_report["disabled_cpk"],
+                "added_lua": sider_report["added_lua"],
+                "missing_on_disk": sider_report["missing_on_disk"],
+            }
+        manifest_data["pes21_hook_synced"] = pes21_hook_synced
         atomic_write_bytes(manifest_path, json.dumps(manifest_data, indent=2).encode("utf-8"))
         print(f"\nApplied! Backups saved with suffix .{ts}.bak")
     else:

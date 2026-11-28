@@ -13,6 +13,7 @@ from klashman_tactics import (
     norm_team_name,
     permute_starting_xi,
 )
+from sider_sync import patch_sider_ini_text
 
 from bmpes_balance import (
     ATTRS,
@@ -283,6 +284,131 @@ class TestKlashmanTactics(unittest.TestCase):
         self.assertEqual((instr2, arg2), (6, 0))
         self.assertEqual(info["adv_remapped"], 1)
         self.assertEqual(info["adv_cleared"], 1)
+
+
+class TestSiderSync(unittest.TestCase):
+    SAMPLE_INI = (
+        "[sider]\r\n"
+        "lua.enabled = 0\r\n"
+        "luajit.ext.enabled = 0\r\n"
+        'cpk.root = ".\\livecpk\\New Model_Global"\r\n'
+        'cpk.root = ".\\livecpk\\Global Model Final"\r\n'
+        'cpk.root = ".\\BMPES\\Servidor de Jogadores\\Skins"\r\n'
+        'cpk.root = ".\\BMPES\\Servidor de gramados"\r\n'
+        'lua.module = "lib\\nesalib.lua"\r\n'
+        'lua.module = "Servidor de Uniformes KITSERVER.lua"\r\n'
+        'lua.module = "SomeOther.lua"\r\n'
+    )
+
+    SAMPLE_MODS = {
+        "disable_cpk_roots": [
+            ".\\livecpk\\New Model_Global",
+            ".\\livecpk\\Global Model Final",
+        ],
+        "cpk_roots": [
+            {
+                "position": "before",
+                "anchor": ".\\BMPES\\Servidor de Jogadores\\Skins",
+                "entries": [
+                    ".\\livecpk\\Add-On\\New Model_Global",
+                    ".\\livecpk\\Los Cats - MOD Cabelos",
+                ],
+            },
+            {
+                "position": "before",
+                "anchor": ".\\BMPES\\Servidor de gramados",
+                "entries": [".\\livecpk\\real turf"],
+            },
+        ],
+        "lua_modules": [
+            {
+                "position": "after",
+                "anchor": "lib\\nesalib.lua",
+                "entries": ["Dynamic_Difficulty.lua", "cloth-fx.lua"],
+            },
+            {
+                "position": "after",
+                "anchor": "Servidor de Uniformes KITSERVER.lua",
+                "entries": ["kitglobal.lua"],
+            },
+            {
+                "position": "end",
+                "anchor": None,
+                "entries": ["BALFullControl_blue41.lua"],
+            },
+        ],
+    }
+
+    def test_patch_orders_disables_and_preserves_crlf(self):
+        patched, stats = patch_sider_ini_text(self.SAMPLE_INI, self.SAMPLE_MODS, game_dir=None)
+        self.assertTrue(stats["changed"])
+        self.assertEqual(stats["lua_flags_updated"], 2)
+        self.assertEqual(stats["disabled_cpk"], 2)
+        self.assertEqual(stats["added_cpk"], 3)
+        self.assertEqual(stats["added_lua"], 4)
+        self.assertIn("\r\n", patched)
+        self.assertNotIn("\n\n", patched)
+        self.assertTrue(patched.endswith("\r\n"))
+
+        lines = patched.splitlines()
+        self.assertIn("lua.enabled = 1", lines)
+        self.assertIn("luajit.ext.enabled = 1", lines)
+        self.assertIn(';cpk.root = ".\\livecpk\\New Model_Global"', lines)
+        self.assertIn(';cpk.root = ".\\livecpk\\Global Model Final"', lines)
+
+        # Verify anchor ordering
+        self.assertLess(
+            lines.index('cpk.root = ".\\livecpk\\Add-On\\New Model_Global"'),
+            lines.index('cpk.root = ".\\livecpk\\Los Cats - MOD Cabelos"'),
+        )
+        self.assertLess(
+            lines.index('cpk.root = ".\\livecpk\\Los Cats - MOD Cabelos"'),
+            lines.index('cpk.root = ".\\BMPES\\Servidor de Jogadores\\Skins"'),
+        )
+        self.assertLess(
+            lines.index('cpk.root = ".\\livecpk\\real turf"'),
+            lines.index('cpk.root = ".\\BMPES\\Servidor de gramados"'),
+        )
+        self.assertEqual(
+            lines.index('lua.module = "lib\\nesalib.lua"') + 1,
+            lines.index('lua.module = "Dynamic_Difficulty.lua"'),
+        )
+        self.assertEqual(
+            lines.index('lua.module = "Dynamic_Difficulty.lua"') + 1,
+            lines.index('lua.module = "cloth-fx.lua"'),
+        )
+        self.assertEqual(
+            lines.index('lua.module = "Servidor de Uniformes KITSERVER.lua"') + 1,
+            lines.index('lua.module = "kitglobal.lua"'),
+        )
+        self.assertEqual(lines[-1], 'lua.module = "BALFullControl_blue41.lua"')
+
+    def test_idempotent_second_pass(self):
+        first, _ = patch_sider_ini_text(self.SAMPLE_INI, self.SAMPLE_MODS, game_dir=None)
+        second, stats2 = patch_sider_ini_text(first, self.SAMPLE_MODS, game_dir=None)
+        self.assertEqual(first, second)
+        self.assertFalse(stats2["changed"])
+        self.assertEqual(stats2["added_cpk"], 0)
+        self.assertEqual(stats2["disabled_cpk"], 0)
+        self.assertEqual(stats2["added_lua"], 0)
+        self.assertEqual(stats2["already_present"], 7)
+
+    def test_skips_missing_files_on_disk(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            os.makedirs(os.path.join(tmpdir, "livecpk", "Add-On", "New Model_Global"))
+            os.makedirs(os.path.join(tmpdir, "modules"))
+            with open(os.path.join(tmpdir, "modules", "Dynamic_Difficulty.lua"), "w", encoding="utf-8") as f:
+                f.write("-- ok\n")
+
+            patched, stats = patch_sider_ini_text(self.SAMPLE_INI, self.SAMPLE_MODS, game_dir=tmpdir)
+            self.assertEqual(stats["added_cpk"], 1)
+            self.assertEqual(stats["added_lua"], 1)
+            self.assertIn('.\\livecpk\\Add-On\\New Model_Global', patched)
+            self.assertNotIn('.\\livecpk\\Los Cats - MOD Cabelos', patched)
+            self.assertIn('Dynamic_Difficulty.lua', patched)
+            self.assertNotIn('cloth-fx.lua', patched)
+            self.assertIn('.\\livecpk\\Los Cats - MOD Cabelos', stats["missing_on_disk"])
+            self.assertIn('cloth-fx.lua', stats["missing_on_disk"])
 
 
 if __name__ == "__main__":

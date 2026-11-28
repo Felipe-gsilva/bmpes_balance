@@ -112,5 +112,67 @@
   "mv_ceiling_min_ovr_drop": 3,
   "mv_min_train_per_league": 25,
   "tactics_enabled": true,
-  "tactics_dir": "C:/Users/Felipe Gomes/.gemini/antigravity/scratch/pestactics_klashman/PC PES 2021 Tactics mass export import by zlac #PESTACTICS 2025 2026 FL26 EDITION/importer/imports"
+  "tactics_dir": "C:/Users/Felipe Gomes/.gemini/antigravity/scratch/pestactics_klashman/PC PES 2021 Tactics mass export import by zlac #PESTACTICS 2025 2026 FL26 EDITION/importer/imports",
+  "game_dir": "D:/Pes2021/eFootball PES 2021",
+  "sider_sync_enabled": true,
+  "sync_pes21_hook_edit": true,
+  "sider_mods": {
+    "disable_cpk_roots": [
+      ".\\livecpk\\New Model_Global",
+      ".\\livecpk\\Global Model Final"
+    ],
+    "cpk_roots": [
+      {
+        "position": "before",
+        "anchor": ".\\BMPES\\Servidor de Jogadores\\Skins",
+        "entries": [
+          ".\\livecpk\\Add-On\\New Model_Global",
+          ".\\livecpk\\Add-On\\New Model_Special\\Moiduran_Baggy Short",
+          ".\\livecpk\\Add-On\\New Model_Special\\Moiduran_Shorter Short",
+          ".\\livecpk\\Add-On\\New Model_Special\\Moiduran_Hole Socks",
+          ".\\livecpk\\Add-On\\New Model_Special\\Moiduran_Special Body",
+          ".\\livecpk\\Add-On\\New Model_Special\\Extra Curved Legs",
+          ".\\livecpk\\Add-On\\New Model_Special\\Force Long Socks",
+          ".\\livecpk\\Add-On\\New Model_Special\\Force Short Socks",
+          ".\\livecpk\\Add-On\\New Model_Special\\Longer Wrist Tape",
+          ".\\livecpk\\Add-On\\New Model_Special\\Longer Grip Socks",
+          ".\\livecpk\\Add-On\\New Model_Special\\Mid-Low Socks",
+          ".\\livecpk\\Add-On\\LEG UV",
+          ".\\livecpk\\Los Cats - MOD Cabelos"
+        ]
+      },
+      {
+        "position": "before",
+        "anchor": ".\\BMPES\\Servidor de gramados",
+        "entries": [
+          ".\\livecpk\\real turf"
+        ]
+      }
+    ],
+    "lua_modules": [
+      {
+        "position": "after",
+        "anchor": "lib\\nesalib.lua",
+        "entries": [
+          "Dynamic_Difficulty.lua",
+          "AI_Tweaks.lua",
+          "cloth-fx.lua"
+        ]
+      },
+      {
+        "position": "after",
+        "anchor": "Servidor de Uniformes KITSERVER.lua",
+        "entries": [
+          "kitglobal.lua"
+        ]
+      },
+      {
+        "position": "end",
+        "anchor": null,
+        "entries": [
+          "BALFullControl_blue41.lua"
+        ]
+      }
+    ]
+  }
 }

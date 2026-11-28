@@ -23,7 +23,15 @@ Pipeline agnóstico à versão do BMPES (16.1, 16.2+) para normalização Gaussi
 - **Idades congeladas (`ref_2020_ages.json`)**: exige correspondência estrita de nome + sobrenome (`extract_name` no offset `+54` + `names_match`) e `age >= 22` antes de atualizar idades paradas de 2020 para `target_year`.
 - **Surrogate Model de Valor de Mercado (`Player.bin`)**: regressão log-linear robusta (Huber IRLS) treinada em tempo de execução direto nos valores limpos do Transfermarkt da própria base pós-Gaussiana (`OVR × Idade × Posição × Liga`), preenchendo zeros/valores quebrados abaixo do piso e contendo exageros apenas fora do Top 5 Europa quando houve queda real de OVR.
 - **Táticas Klashman 26/27 (`klashman_tactics.py`)**: injeta apenas os 3 presets táticos fluidos (`[4:484]`) e flags de suporte (`[534:540]`) para times casados por ID+nome verificado ou alias/nome único, reordenando o XI titular do BMPES por custo posicional mínimo para encaixar na nova formação enquanto preserva titulares, reservas, capitães, batedores e atributos intactos.
+- **Sider & `PES21_Hook` Sync (`sider_sync.py`)**: sincroniza de forma idempotente no `sider.ini` do jogo todas as raízes `cpk.root` (New Player Model V1.1 `Add-On`, `LEG UV`, `Los Cats - MOD Cabelos`, `real turf`), módulos Lua (`Dynamic_Difficulty.lua`, `AI_Tweaks.lua`, `cloth-fx.lua`, `kitglobal.lua`, `BALFullControl_blue41.lua`), desativa modelos antigos substituídos (`New Model_Global` / `Global Model Final`) e espelha o `EDIT00000000` atualizado para `PES21_Hook\EDIT00000000` (quando o hash muda, criando backup `.bak`).
 - **Segurança & Overrides**: trava de idempotência por SHA-256 (`applied_manifest.json`, contornável com `--force`), escrita atômica, backups `.bak` e ajustes pontuais em `overrides.json` (ex.: Hugo Souza `121259` com `S33`).
+
+## Sider isolado (`sider_sync.py`)
+Para checar ou reaplicar apenas as entradas customizadas no `sider.ini` após uma atualização do BMPES:
+```powershell
+python sider_sync.py --dry-run
+python sider_sync.py --apply
+```
 
 ## Táticas isoladas (`klashman_tactics.py`)
 Para reimportar apenas as táticas (sem mexer em OVRs/idades/`Player.bin`) em um `EDIT00000000` já balanceado:
@@ -37,5 +45,7 @@ python klashman_tactics.py --apply
 - `--no-overrides`: pula o `overrides.json`.
 - `--no-tactics`: pula a injeção de táticas Klashman no `bmpes_balance.py`.
 - `--tactics-dir <pasta>`: aponta para uma pasta alternativa com arquivos `*.PES2021_tactics`.
+- `--no-sider-sync`: pula a sincronização de `sider.ini` e `PES21_Hook\EDIT00000000`.
+- `--game-dir <pasta>`: aponta para uma pasta alternativa de instalação do jogo com `sider.ini`.
 - `--force`: permite `--apply` mesmo quando os arquivos coincidem com um hash em `applied_manifest.json`.
 - `--edit <caminho>` / `--pesdb <pasta>`: aponta para caminhos alternativos.
