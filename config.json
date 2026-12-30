@@ -7,48 +7,199 @@
   "fix_frozen_ages": true,
   "age_fix_min_2020_age": 22,
   "leagues": {
-    "9":  {"name": "Premier League",    "tier": "EURO_TOP5", "mv_mult": 1.25},
-    "11": {"name": "La Liga",           "tier": "EURO_TOP5", "mv_mult": 1.15},
-    "10": {"name": "Serie A (ITA)",     "tier": "EURO_TOP5", "mv_mult": 1.05},
-    "39": {"name": "Bundesliga",        "tier": "EURO_TOP5", "mv_mult": 1.05},
-    "12": {"name": "Ligue 1",           "tier": "EURO_TOP5", "mv_mult": 0.95},
-    "13": {"name": "Eredivisie",        "tier": "EURO_MID",  "mv_mult": 0.60},
-    "14": {"name": "Liga Portugal",     "tier": "EURO_MID",  "mv_mult": 0.60},
-    "114":{"name": "Turkey",            "tier": "EURO_MID",  "mv_mult": 0.55},
-    "111":{"name": "Belgium",           "tier": "EURO_MID",  "mv_mult": 0.45},
-    "137":{"name": "Scotland",          "tier": "EURO_MID",  "mv_mult": 0.40},
-    "117":{"name": "Switzerland",       "tier": "EURO_MID",  "mv_mult": 0.35},
-    "128":{"name": "Denmark",           "tier": "EURO_MID",  "mv_mult": 0.35},
-    "21": {"name": "Brasileirao A",     "tier": "BR_A",      "mv_mult": 0.48},
-    "90": {"name": "Brasileirao B",     "tier": "BR_B",      "mv_mult": 0.30},
-    "23": {"name": "Brasileirao C",     "tier": "BR_C",      "mv_mult": 0.25},
-    "125":{"name": "Brasileirao D1",    "tier": "BR_D",      "mv_mult": 0.18},
-    "139":{"name": "Brasileirao D2",    "tier": "BR_D",      "mv_mult": 0.18},
-    "126":{"name": "Brasileirao D3",    "tier": "BR_D",      "mv_mult": 0.18},
-    "22": {"name": "Argentina",         "tier": "ARG",       "mv_mult": 0.42},
-    "40": {"name": "South America",     "tier": "OSA",       "mv_mult": 0.35},
-    "122":{"name": "South America 2",   "tier": "OSA",       "mv_mult": 0.30},
-    "5":  {"name": "Libertadores/SA",   "tier": "OSA",       "mv_mult": 0.35},
-    "41": {"name": "Saudi Pro League",  "tier": "SAUDI",     "mv_mult": 0.65},
-    "44": {"name": "Asia",              "tier": "ASIA",      "mv_mult": 0.40}
+    "9":   {"name": "Premier League",       "tier": "EURO_TOP5", "mv_mult": 1.25},
+    "11":  {"name": "La Liga",              "tier": "EURO_TOP5", "mv_mult": 1.15},
+    "10":  {"name": "Serie A (ITA)",        "tier": "EURO_TOP5", "mv_mult": 1.05},
+    "39":  {"name": "Bundesliga",           "tier": "EURO_TOP5", "mv_mult": 1.05},
+    "12":  {"name": "Ligue 1",              "tier": "EURO_TOP5", "mv_mult": 0.95},
+    "13":  {"name": "Eredivisie",           "tier": "EURO_2",    "mv_mult": 0.60},
+    "14":  {"name": "Liga Portugal",        "tier": "EURO_2",    "mv_mult": 0.60},
+    "114": {"name": "Turkey",               "tier": "TUR",       "mv_mult": 0.55},
+    "111": {"name": "Belgium",              "tier": "BEL",       "mv_mult": 0.45},
+    "137": {"name": "Scotland",             "tier": "SCO",       "mv_mult": 0.40},
+    "117": {"name": "Switzerland",          "tier": "SUI",       "mv_mult": 0.35},
+    "128": {"name": "Denmark",              "tier": "DEN",       "mv_mult": 0.35},
+    "66":  {"name": "Championship",         "tier": "ENG_2",     "mv_mult": 0.50},
+    "67":  {"name": "La Liga 2",            "tier": "EUR_2D",    "mv_mult": 0.35},
+    "69":  {"name": "Serie B",              "tier": "EUR_2D",    "mv_mult": 0.35},
+    "68":  {"name": "Ligue 2",              "tier": "FRA_2",     "mv_mult": 0.32},
+    "21":  {"name": "Brasileirao A",        "tier": "BR_A",      "mv_mult": 0.48},
+    "90":  {"name": "Brasileirao B",        "tier": "BR_B",      "mv_mult": 0.30},
+    "23":  {"name": "Brasileirao C",        "tier": "BR_C",      "mv_mult": 0.25},
+    "125": {"name": "Brasileirao D",        "tier": "BR_D",      "mv_mult": 0.18},
+    "22":  {"name": "Argentina",            "tier": "ARG",       "mv_mult": 0.42},
+    "122": {"name": "Colombia",             "tier": "COL",       "mv_mult": 0.35},
+    "40":  {"name": "Uruguay",              "tier": "URU",       "mv_mult": 0.30},
+    "139": {"name": "Paraguay",             "tier": "PAR",       "mv_mult": 0.28},
+    "41":  {"name": "Saudi Pro League",     "tier": "SAUDI",     "mv_mult": 0.65},
+    "44": {"name": "Asia/Mix",             "tier": "ASIA",      "mv_mult": 0.40},
+    "2":   {"name": "Rest of Europe (UCL)", "tier": "ROE_UCL",   "mv_mult": 0.55},
+    "3":   {"name": "Rest of Europe (UEL)", "tier": "ROE_UEL",   "mv_mult": 0.45},
+    "5":   {"name": "Other Libertadores",   "tier": "OSA",       "mv_mult": 0.32},
+    "197": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "198": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "201": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "202": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "203": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "204": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "205": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "206": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "207": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "208": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "209": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "210": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "211": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "212": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "213": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "214": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "215": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "216": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "217": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "218": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15},
+    "222": {"name": "Estaduais (BR)",       "tier": "ESTADUAL",  "mv_mult": 0.15}
   },
-  "tier_drops": {
-    "BR_A":  [[85, 5], [78, 4], [70, 2]],
-    "BR_B":  [[85, 7], [78, 6], [70, 4], [65, 2]],
-    "BR_C":  [[85, 10], [78, 8], [70, 6], [64, 3]],
-    "BR_D":  [[85, 12], [78, 10], [70, 7], [62, 4]],
-    "ARG":   [[85, 7], [78, 5], [70, 3]],
-    "OSA":   [[85, 9], [78, 6], [70, 4]],
-    "SAUDI": [[85, 5], [78, 5], [70, 4]],
-    "ASIA":  [[85, 8], [78, 6], [70, 4]]
+  "gaussian_targets": {
+    "EURO_2":   [71.5, 4.1],
+    "TUR":      [71.0, 4.6],
+    "ROE_UCL":  [71.5, 4.2],
+    "BEL":      [70.0, 4.0],
+    "ROE_UEL":  [70.0, 4.0],
+    "BR_A":     [70.5, 3.75],
+    "ENG_2":    [69.5, 3.8],
+    "DEN":      [68.5, 4.2],
+    "SUI":      [68.5, 4.0],
+    "SCO":      [68.0, 5.2],
+    "EUR_2D":   [68.0, 3.6],
+    "FRA_2":    [67.5, 3.6],
+    "ARG":      [68.0, 3.8],
+    "SAUDI":    [67.5, 5.6],
+    "COL":      [66.5, 3.6],
+    "OSA":      [66.0, 3.6],
+    "URU":      [65.5, 3.5],
+    "PAR":      [65.5, 3.5],
+    "ASIA":     [65.5, 3.8],
+    "BR_B":     [65.5, 3.4],
+    "BR_C":     [61.5, 3.3],
+    "BR_D":     [58.0, 3.2],
+    "ESTADUAL": [58.0, 3.2],
+    "ROW_CLUB": [65.0, 4.2],
+    "FREE_NAT": [66.5, 4.0]
+  },
+  "tier_max_ovr": {
+    "FREE_NAT": 83,
+    "ROW_CLUB": 83
   },
   "physical_drop_scale": 0.50,
+  "youth_relief_age": 20,
+  "youth_relief_ovr": 0.75,
   "gk_soft_drop_tiers": {
+    "BR_B": 0.50,
+    "ARG": 0.35,
     "BR_C": 0.40,
     "BR_D": 0.40,
+    "ESTADUAL": 0.40,
     "OSA": 0.40,
+    "URU": 0.40,
+    "PAR": 0.40,
+    "COL": 0.40,
     "ASIA": 0.40
   },
-  "mv_apply_if_below_ratio": 0.60,
-  "mv_apply_if_above_ratio": 1.60
+  "mv_surrogate_enabled": true,
+  "mv_floor_ratio": 0.20,
+  "mv_floor_max_existing_eur": 5000000,
+  "mv_ceiling_ratio": 3.50,
+  "mv_ceiling_cap_mult": 2.20,
+  "mv_ceiling_min_ovr_drop": 3,
+  "mv_min_train_per_league": 25,
+  "tactics_enabled": true,
+  "tactics_dir": "C:/Users/Felipe Gomes/.gemini/antigravity/scratch/pestactics_klashman/PC PES 2021 Tactics mass export import by zlac #PESTACTICS 2025 2026 FL26 EDITION/importer/imports",
+  "game_dir": "D:/Pes2021/eFootball PES 2021",
+  "sider_sync_enabled": true,
+  "sync_pes21_hook_edit": true,
+  "sider_mods": {
+    "disable_cpk_roots": [
+      ".\\livecpk\\New Model_Global",
+      ".\\livecpk\\Global Model Final",
+      ".\\livecpk\\real turf"
+    ],
+    "disable_lua_modules": [
+      "AI_Tweaks.lua",
+      "cloth-fx.lua"
+    ],
+    "cpk_roots": [
+      {
+        "position": "before",
+        "anchor": ".\\BMPES\\Servidor de Jogadores\\Skins",
+        "entries": [
+          ".\\livecpk\\Add-On\\New Model_Global",
+          ".\\livecpk\\Add-On\\New Model_Special\\Moiduran_Baggy Short",
+          ".\\livecpk\\Add-On\\New Model_Special\\Moiduran_Shorter Short",
+          ".\\livecpk\\Add-On\\New Model_Special\\Moiduran_Hole Socks",
+          ".\\livecpk\\Add-On\\New Model_Special\\Moiduran_Special Body",
+          ".\\livecpk\\Add-On\\New Model_Special\\Extra Curved Legs",
+          ".\\livecpk\\Add-On\\New Model_Special\\Force Long Socks",
+          ".\\livecpk\\Add-On\\New Model_Special\\Force Short Socks",
+          ".\\livecpk\\Add-On\\New Model_Special\\Longer Wrist Tape",
+          ".\\livecpk\\Add-On\\New Model_Special\\Longer Grip Socks",
+          ".\\livecpk\\Add-On\\New Model_Special\\Mid-Low Socks",
+          ".\\livecpk\\Add-On\\LEG UV",
+          ".\\livecpk\\Los Cats - MOD Cabelos"
+        ]
+      },
+      {
+        "position": "before",
+        "anchor": ".\\BMPES\\Servidor de Redes",
+        "entries": [
+          ".\\livecpk\\PITCH SOUND"
+        ]
+      },
+      {
+        "position": "before",
+        "anchor": ".\\BMPES\\Servidor de gramados",
+        "entries": [
+          ".\\livecpk\\Ultimate_ATM"
+        ]
+      },
+      {
+        "position": "before",
+        "anchor": ".\\BMPES\\Servidor de Jogabilidade",
+        "entries": [
+          ".\\livecpk\\F4L_REALISTIC_GAMEPLAY"
+        ]
+      }
+    ],
+    "lua_modules": [
+      {
+        "position": "after",
+        "anchor": "lib\\nesalib.lua",
+        "entries": [
+          "Dynamic_Difficulty.lua",
+          "Evolve_GK_Mod_V1.lua",
+          "GFX_lod.lua",
+          "reactive_nets_physics.lua"
+        ]
+      },
+      {
+        "position": "after",
+        "anchor": "Servidor de Uniformes KITSERVER.lua",
+        "entries": [
+          "kitglobal.lua"
+        ]
+      },
+      {
+        "position": "before",
+        "anchor": "Servidor de Estadios.lua",
+        "entries": [
+          "WeatherConditions.lua"
+        ]
+      },
+      {
+        "position": "end",
+        "anchor": null,
+        "entries": [
+          "BALFullControl_blue41.lua"
+        ]
+      }
+    ]
+  }
 }
