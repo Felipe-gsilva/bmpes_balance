@@ -296,6 +296,7 @@ class TestSiderSync(unittest.TestCase):
         'cpk.root = ".\\BMPES\\Servidor de Jogadores\\Skins"\r\n'
         'cpk.root = ".\\BMPES\\Servidor de gramados"\r\n'
         'lua.module = "lib\\nesalib.lua"\r\n'
+        'lua.module = "AI_Tweaks.lua"\r\n'
         'lua.module = "Servidor de Uniformes KITSERVER.lua"\r\n'
         'lua.module = "SomeOther.lua"\r\n'
     )
@@ -304,6 +305,9 @@ class TestSiderSync(unittest.TestCase):
         "disable_cpk_roots": [
             ".\\livecpk\\New Model_Global",
             ".\\livecpk\\Global Model Final",
+        ],
+        "disable_lua_modules": [
+            "AI_Tweaks.lua",
         ],
         "cpk_roots": [
             {
@@ -346,6 +350,7 @@ class TestSiderSync(unittest.TestCase):
         self.assertEqual(stats["disabled_cpk"], 2)
         self.assertEqual(stats["added_cpk"], 3)
         self.assertEqual(stats["added_lua"], 4)
+        self.assertEqual(stats["disabled_lua"], 1)
         self.assertIn("\r\n", patched)
         self.assertNotIn("\n\n", patched)
         self.assertTrue(patched.endswith("\r\n"))
@@ -355,6 +360,7 @@ class TestSiderSync(unittest.TestCase):
         self.assertIn("luajit.ext.enabled = 1", lines)
         self.assertIn(';cpk.root = ".\\livecpk\\New Model_Global"', lines)
         self.assertIn(';cpk.root = ".\\livecpk\\Global Model Final"', lines)
+        self.assertIn(';lua.module = "AI_Tweaks.lua"', lines)
 
         # Verify anchor ordering
         self.assertLess(
@@ -391,6 +397,7 @@ class TestSiderSync(unittest.TestCase):
         self.assertEqual(stats2["added_cpk"], 0)
         self.assertEqual(stats2["disabled_cpk"], 0)
         self.assertEqual(stats2["added_lua"], 0)
+        self.assertEqual(stats2["disabled_lua"], 0)
         self.assertEqual(stats2["already_present"], 7)
 
     def test_skips_missing_files_on_disk(self):
@@ -409,6 +416,26 @@ class TestSiderSync(unittest.TestCase):
             self.assertNotIn('cloth-fx.lua', patched)
             self.assertIn('.\\livecpk\\Los Cats - MOD Cabelos', stats["missing_on_disk"])
             self.assertIn('cloth-fx.lua', stats["missing_on_disk"])
+
+    def test_config_sider_mods_has_f4l_and_evolve_gk(self):
+        with open(os.path.join(HERE, "config.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+        sider_mods = cfg["sider_mods"]
+
+        f4l_groups = [
+            g for g in sider_mods["cpk_roots"]
+            if ".\\livecpk\\F4L_REALISTIC_GAMEPLAY" in g.get("entries", [])
+        ]
+        self.assertEqual(len(f4l_groups), 1)
+        self.assertEqual(f4l_groups[0]["position"], "before")
+        self.assertEqual(f4l_groups[0]["anchor"], ".\\BMPES\\Servidor de Jogabilidade")
+
+        all_lua_entries = [
+            e for g in sider_mods["lua_modules"] for e in g.get("entries", [])
+        ]
+        self.assertIn("Evolve_GK_Mod_V1.lua", all_lua_entries)
+        self.assertIn("AI_Tweaks.lua", sider_mods.get("disable_lua_modules", []))
+        self.assertNotIn("AI_Tweaks.lua", all_lua_entries)
 
 
 if __name__ == "__main__":

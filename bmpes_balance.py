@@ -645,7 +645,8 @@ def main() -> None:
         print(
             f"Sider sync: changed={sider_report['changed']}, "
             f"added_cpk={sider_report['added_cpk']}, disabled_cpk={sider_report['disabled_cpk']}, "
-            f"added_lua={sider_report['added_lua']}, already_present={sider_report['already_present']}, "
+            f"added_lua={sider_report['added_lua']}, disabled_lua={sider_report['disabled_lua']}, "
+            f"already_present={sider_report['already_present']}, "
             f"missing_on_disk={sider_report['missing_on_disk']}"
         )
     print(f"Summary stats: {stats}")
@@ -713,6 +714,7 @@ def main() -> None:
                 "added_cpk": sider_report["added_cpk"],
                 "disabled_cpk": sider_report["disabled_cpk"],
                 "added_lua": sider_report["added_lua"],
+                "disabled_lua": sider_report["disabled_lua"],
                 "missing_on_disk": sider_report["missing_on_disk"],
             }
         manifest_data["pes21_hook_synced"] = pes21_hook_synced

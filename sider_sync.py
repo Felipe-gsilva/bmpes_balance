@@ -146,6 +146,7 @@ def patch_sider_ini_text(
         "added_cpk": 0,
         "disabled_cpk": 0,
         "added_lua": 0,
+        "disabled_lua": 0,
         "already_present": 0,
         "missing_on_disk": [],
         "lua_flags_updated": 0,
@@ -183,6 +184,15 @@ def patch_sider_ini_text(
             if val is not None and _norm_rel(val) in disable_set:
                 lines[idx] = f";{line.lstrip()}"
                 stats["disabled_cpk"] += 1
+
+    # 2b. Disable conflicting/superseded lua.module entries
+    disable_lua_set = {_norm_rel(p) for p in sider_mods.get("disable_lua_modules", [])}
+    if disable_lua_set:
+        for idx, line in enumerate(lines):
+            val = _match_entry(line, "lua")
+            if val is not None and _norm_rel(val) in disable_lua_set:
+                lines[idx] = f";{line.lstrip()}"
+                stats["disabled_lua"] += 1
 
     # 3. Insert anchored cpk.root and lua.module groups
     lines, added_cpk = _apply_groups(
@@ -260,6 +270,7 @@ def main() -> None:
     print(
         f"changed={report['changed']} added_cpk={report['added_cpk']} "
         f"disabled_cpk={report['disabled_cpk']} added_lua={report['added_lua']} "
+        f"disabled_lua={report['disabled_lua']} "
         f"already_present={report['already_present']} "
         f"lua_flags_updated={report['lua_flags_updated']} "
         f"missing_on_disk={report['missing_on_disk']}"

@@ -122,6 +122,10 @@
       ".\\livecpk\\Global Model Final",
       ".\\livecpk\\real turf"
     ],
+    "disable_lua_modules": [
+      "AI_Tweaks.lua",
+      "cloth-fx.lua"
+    ],
     "cpk_roots": [
       {
         "position": "before",
@@ -155,6 +159,13 @@
         "entries": [
           ".\\livecpk\\Ultimate_ATM"
         ]
+      },
+      {
+        "position": "before",
+        "anchor": ".\\BMPES\\Servidor de Jogabilidade",
+        "entries": [
+          ".\\livecpk\\F4L_REALISTIC_GAMEPLAY"
+        ]
       }
     ],
     "lua_modules": [
@@ -163,7 +174,7 @@
         "anchor": "lib\\nesalib.lua",
         "entries": [
           "Dynamic_Difficulty.lua",
-          "AI_Tweaks.lua",
+          "Evolve_GK_Mod_V1.lua",
           "GFX_lod.lua",
           "reactive_nets_physics.lua"
         ]
