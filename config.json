@@ -121,13 +121,16 @@
       ".\\livecpk\\New Model_Global",
       ".\\livecpk\\Global Model Final",
       ".\\livecpk\\real turf",
-      ".\\BMPES\\Servidor de Menus"
+      ".\\BMPES\\Servidor de Menus",
+      ".\\livecpk\\FL27Dribbling"
     ],
     "disable_lua_modules": [
       "AI_Tweaks.lua",
       "cloth-fx.lua",
       "MOD_MENU_SEM_LOBBIES.lua",
-      "MenuServer.lua"
+      "MenuServer.lua",
+      "FL27Dribbling.lua",
+      "FL27AITakeOns.lua"
     ],
     "cpk_roots": [
       {
@@ -167,7 +170,6 @@
         "position": "before",
         "anchor": ".\\BMPES\\Servidor de Jogabilidade",
         "entries": [
-          ".\\livecpk\\FL27Dribbling",
           ".\\livecpk\\F4L_REALISTIC_GAMEPLAY"
         ]
       }
@@ -180,8 +182,6 @@
           "OptimizedRealism\\OptimizedRealism.lua",
           "Dynamic_Difficulty.lua",
           "Evolve_GK_Mod_V1.lua",
-          "FL27Dribbling.lua",
-          "FL27AITakeOns.lua",
           "referee_strictness.lua",
           "handball.lua",
           "RealAddedTime.lua",

@@ -429,7 +429,12 @@ class TestSiderSync(unittest.TestCase):
         self.assertEqual(len(f4l_groups), 1)
         self.assertEqual(f4l_groups[0]["position"], "before")
         self.assertEqual(f4l_groups[0]["anchor"], ".\\BMPES\\Servidor de Jogabilidade")
-        self.assertIn(".\\livecpk\\FL27Dribbling", f4l_groups[0]["entries"])
+
+        all_cpk_entries = [
+            e for g in sider_mods["cpk_roots"] for e in g.get("entries", [])
+        ]
+        self.assertNotIn(".\\livecpk\\FL27Dribbling", all_cpk_entries)
+        self.assertIn(".\\livecpk\\FL27Dribbling", sider_mods.get("disable_cpk_roots", []))
 
         all_lua_entries = [
             e for g in sider_mods["lua_modules"] for e in g.get("entries", [])
@@ -437,19 +442,22 @@ class TestSiderSync(unittest.TestCase):
         for mod in (
             "OptimizedRealism\\OptimizedRealism.lua",
             "Evolve_GK_Mod_V1.lua",
-            "FL27Dribbling.lua",
-            "FL27AITakeOns.lua",
             "referee_strictness.lua",
             "handball.lua",
             "RealAddedTime.lua",
             "KickoffToss.lua",
         ):
             self.assertIn(mod, all_lua_entries)
-        self.assertIn("AI_Tweaks.lua", sider_mods.get("disable_lua_modules", []))
-        self.assertIn("MOD_MENU_SEM_LOBBIES.lua", sider_mods.get("disable_lua_modules", []))
-        self.assertIn("MenuServer.lua", sider_mods.get("disable_lua_modules", []))
+        for disabled_mod in (
+            "AI_Tweaks.lua",
+            "MOD_MENU_SEM_LOBBIES.lua",
+            "MenuServer.lua",
+            "FL27Dribbling.lua",
+            "FL27AITakeOns.lua",
+        ):
+            self.assertIn(disabled_mod, sider_mods.get("disable_lua_modules", []))
+            self.assertNotIn(disabled_mod, all_lua_entries)
         self.assertIn(".\\BMPES\\Servidor de Menus", sider_mods.get("disable_cpk_roots", []))
-        self.assertNotIn("AI_Tweaks.lua", all_lua_entries)
         self.assertNotIn("NoCatchUp.lua", all_lua_entries)
 
 
