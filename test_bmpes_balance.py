@@ -446,6 +446,9 @@ class TestSiderSync(unittest.TestCase):
         ):
             self.assertIn(mod, all_lua_entries)
         self.assertIn("AI_Tweaks.lua", sider_mods.get("disable_lua_modules", []))
+        self.assertIn("MOD_MENU_SEM_LOBBIES.lua", sider_mods.get("disable_lua_modules", []))
+        self.assertIn("MenuServer.lua", sider_mods.get("disable_lua_modules", []))
+        self.assertIn(".\\BMPES\\Servidor de Menus", sider_mods.get("disable_cpk_roots", []))
         self.assertNotIn("AI_Tweaks.lua", all_lua_entries)
         self.assertNotIn("NoCatchUp.lua", all_lua_entries)
 
