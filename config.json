@@ -164,6 +164,7 @@
         "position": "before",
         "anchor": ".\\BMPES\\Servidor de Jogabilidade",
         "entries": [
+          ".\\livecpk\\FL27Dribbling",
           ".\\livecpk\\F4L_REALISTIC_GAMEPLAY"
         ]
       }
@@ -173,8 +174,15 @@
         "position": "after",
         "anchor": "lib\\nesalib.lua",
         "entries": [
+          "OptimizedRealism\\OptimizedRealism.lua",
           "Dynamic_Difficulty.lua",
           "Evolve_GK_Mod_V1.lua",
+          "FL27Dribbling.lua",
+          "FL27AITakeOns.lua",
+          "referee_strictness.lua",
+          "handball.lua",
+          "RealAddedTime.lua",
+          "KickoffToss.lua",
           "GFX_lod.lua",
           "reactive_nets_physics.lua"
         ]

@@ -429,13 +429,25 @@ class TestSiderSync(unittest.TestCase):
         self.assertEqual(len(f4l_groups), 1)
         self.assertEqual(f4l_groups[0]["position"], "before")
         self.assertEqual(f4l_groups[0]["anchor"], ".\\BMPES\\Servidor de Jogabilidade")
+        self.assertIn(".\\livecpk\\FL27Dribbling", f4l_groups[0]["entries"])
 
         all_lua_entries = [
             e for g in sider_mods["lua_modules"] for e in g.get("entries", [])
         ]
-        self.assertIn("Evolve_GK_Mod_V1.lua", all_lua_entries)
+        for mod in (
+            "OptimizedRealism\\OptimizedRealism.lua",
+            "Evolve_GK_Mod_V1.lua",
+            "FL27Dribbling.lua",
+            "FL27AITakeOns.lua",
+            "referee_strictness.lua",
+            "handball.lua",
+            "RealAddedTime.lua",
+            "KickoffToss.lua",
+        ):
+            self.assertIn(mod, all_lua_entries)
         self.assertIn("AI_Tweaks.lua", sider_mods.get("disable_lua_modules", []))
         self.assertNotIn("AI_Tweaks.lua", all_lua_entries)
+        self.assertNotIn("NoCatchUp.lua", all_lua_entries)
 
 
 if __name__ == "__main__":
