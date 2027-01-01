@@ -143,16 +143,14 @@
       ".\\livecpk\\New Model_Global",
       ".\\livecpk\\Global Model Final",
       ".\\livecpk\\real turf",
-      ".\\BMPES\\Servidor de Menus",
       ".\\livecpk\\FL27Dribbling"
     ],
     "disable_lua_modules": [
       "AI_Tweaks.lua",
       "cloth-fx.lua",
-      "MOD_MENU_SEM_LOBBIES.lua",
-      "MenuServer.lua",
       "FL27Dribbling.lua",
-      "FL27AITakeOns.lua"
+      "FL27AITakeOns.lua",
+      "OptimizedRealism\\OptimizedRealism.lua"
     ],
     "cpk_roots": [
       {
@@ -201,7 +199,6 @@
         "position": "after",
         "anchor": "lib\\nesalib.lua",
         "entries": [
-          "OptimizedRealism\\OptimizedRealism.lua",
           "Dynamic_Difficulty.lua",
           "Evolve_GK_Mod_V1.lua",
           "referee_strictness.lua",

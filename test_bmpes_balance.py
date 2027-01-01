@@ -440,7 +440,6 @@ class TestSiderSync(unittest.TestCase):
             e for g in sider_mods["lua_modules"] for e in g.get("entries", [])
         ]
         for mod in (
-            "OptimizedRealism\\OptimizedRealism.lua",
             "Evolve_GK_Mod_V1.lua",
             "referee_strictness.lua",
             "handball.lua",
@@ -452,14 +451,15 @@ class TestSiderSync(unittest.TestCase):
         self.assertEqual(len(cfg.get("tactics_archetypes", {})), 20)
         for disabled_mod in (
             "AI_Tweaks.lua",
-            "MOD_MENU_SEM_LOBBIES.lua",
-            "MenuServer.lua",
             "FL27Dribbling.lua",
             "FL27AITakeOns.lua",
+            "OptimizedRealism\\OptimizedRealism.lua",
         ):
             self.assertIn(disabled_mod, sider_mods.get("disable_lua_modules", []))
             self.assertNotIn(disabled_mod, all_lua_entries)
-        self.assertIn(".\\BMPES\\Servidor de Menus", sider_mods.get("disable_cpk_roots", []))
+        for restored_bmpes_mod in ("MOD_MENU_SEM_LOBBIES.lua", "MenuServer.lua"):
+            self.assertNotIn(restored_bmpes_mod, sider_mods.get("disable_lua_modules", []))
+        self.assertNotIn(".\\BMPES\\Servidor de Menus", sider_mods.get("disable_cpk_roots", []))
         self.assertNotIn("NoCatchUp.lua", all_lua_entries)
 
     def test_match_klashman_files_archetypes_do_not_override_exact(self):
