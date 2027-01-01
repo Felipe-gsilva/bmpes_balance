@@ -446,8 +446,10 @@ class TestSiderSync(unittest.TestCase):
             "handball.lua",
             "RealAddedTime.lua",
             "KickoffToss.lua",
+            "noregens.lua",
         ):
             self.assertIn(mod, all_lua_entries)
+        self.assertEqual(len(cfg.get("tactics_archetypes", {})), 20)
         for disabled_mod in (
             "AI_Tweaks.lua",
             "MOD_MENU_SEM_LOBBIES.lua",
@@ -459,6 +461,41 @@ class TestSiderSync(unittest.TestCase):
             self.assertNotIn(disabled_mod, all_lua_entries)
         self.assertIn(".\\BMPES\\Servidor de Menus", sider_mods.get("disable_cpk_roots", []))
         self.assertNotIn("NoCatchUp.lua", all_lua_entries)
+
+    def test_match_klashman_files_archetypes_do_not_override_exact(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for fname in (
+                "101-Arsenal FC.PES2021_tactics",
+                "172-Atletico Madrid.PES2021_tactics",
+                "258-Athletic Bilbao.PES2021_tactics",
+            ):
+                with open(os.path.join(tmpdir, fname), "wb") as f:
+                    f.write(b"\x00" * 628)
+
+            bmpes_teams = {
+                101: "ARSENAL",
+                1247: "CORINTHIANS",
+                137: "PALMEIRAS",
+            }
+            tact_offsets = {101: 0, 1247: 628, 137: 1256}
+            archetypes = {
+                "ARSENAL": "172-Atletico Madrid.PES2021_tactics",  # must NOT override exact
+                "CORINTHIANS": "258-Athletic Bilbao.PES2021_tactics",
+                "PALMEIRAS": "172-Atletico Madrid.PES2021_tactics",
+            }
+            matched, skipped = match_klashman_files(
+                tmpdir, bmpes_teams, tact_offsets, archetype_map=archetypes
+            )
+            by_tid = {m["bmpes_tid"]: m for m in matched}
+            self.assertEqual(len(matched), 3)
+            self.assertEqual(len(skipped), 2)
+            self.assertTrue(all(s["reason"] == "unmatched" for s in skipped))
+            self.assertEqual(by_tid[101]["kind"], "exact")
+            self.assertTrue(by_tid[101]["path"].endswith("101-Arsenal FC.PES2021_tactics"))
+            self.assertEqual(by_tid[1247]["kind"], "archetype")
+            self.assertTrue(by_tid[1247]["path"].endswith("258-Athletic Bilbao.PES2021_tactics"))
+            self.assertEqual(by_tid[137]["kind"], "archetype")
+            self.assertTrue(by_tid[137]["path"].endswith("172-Atletico Madrid.PES2021_tactics"))
 
 
 if __name__ == "__main__":

@@ -317,6 +317,7 @@ def match_klashman_files(
     tactics_dir: str,
     bmpes_teams: dict[int, str],
     tact_offsets: dict[int, int],
+    archetype_map: dict[str, str] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Safely match Klashman .PES2021_tactics files to verified BMPES team IDs."""
     by_norm: dict[str, list[tuple[int, str]]] = {}
@@ -393,6 +394,32 @@ def match_klashman_files(
             continue
         used_btids.add(m["bmpes_tid"])
         matched.append(m)
+
+    if archetype_map:
+        norm_archetypes = {norm_team_name(k): v for k, v in archetype_map.items()}
+        for btid, bname in sorted(bmpes_teams.items()):
+            if btid not in tact_offsets or btid in used_btids:
+                continue
+            fname = norm_archetypes.get(norm_team_name(bname))
+            if not fname:
+                continue
+            fpath = os.path.join(tactics_dir, fname)
+            if not os.path.isfile(fpath) or os.path.getsize(fpath) != 628:
+                skipped.append({
+                    "ktid": -1,
+                    "kname": fname,
+                    "reason": f"missing_archetype:{fname}",
+                })
+                continue
+            used_btids.add(btid)
+            matched.append({
+                "kind": "archetype",
+                "klash_tid": -1,
+                "klash_name": fname[:-len(".PES2021_tactics")] if fname.endswith(".PES2021_tactics") else fname,
+                "bmpes_tid": btid,
+                "bmpes_name": bname,
+                "path": fpath,
+            })
 
     return matched, skipped
 
@@ -542,6 +569,7 @@ def apply_tactics_to_edit_buffer(
     tactics_dir: str,
     ce_bytes: bytes | None = None,
     leagues_cfg: dict[int, dict] | None = None,
+    archetype_map: dict[str, str] | None = None,
 ) -> dict:
     """Apply Klashman tactical presets to matched teams in-place inside decrypted EDIT buffer."""
     bmpes_teams = parse_teams(buf)
@@ -549,21 +577,25 @@ def apply_tactics_to_edit_buffer(
     squads = parse_squads(buf)
     player_pos_map = parse_player_positions(buf)
 
-    matched, skipped = match_klashman_files(tactics_dir, bmpes_teams, tact_offsets)
+    matched, skipped = match_klashman_files(
+        tactics_dir, bmpes_teams, tact_offsets, archetype_map=archetype_map
+    )
     team_league = (
         _team_league_labels(ce_bytes, leagues_cfg)
         if ce_bytes is not None and leagues_cfg is not None
         else {}
     )
 
-    sample_tids = {100, 101, 102, 103, 108, 109}
+    sample_tids = {100, 101, 102, 103, 108, 109, 137, 1247, 1248}
     exact_count = 0
     remap_count = 0
+    archetype_count = 0
     xi_reordered = 0
     adv_remapped_total = 0
     adv_cleared_total = 0
     by_league: dict[str, int] = {}
     remapped_list: list[tuple[int, str, int, str]] = []
+    archetypes_applied: list[tuple[int, str, str]] = []
     samples: list[dict] = []
 
     for m in matched:
@@ -579,6 +611,9 @@ def apply_tactics_to_edit_buffer(
 
         if m["kind"] == "exact":
             exact_count += 1
+        elif m["kind"] == "archetype":
+            archetype_count += 1
+            archetypes_applied.append((btid, m["bmpes_name"], m["klash_name"]))
         else:
             remap_count += 1
             remapped_list.append((m["klash_tid"], m["klash_name"], btid, m["bmpes_name"]))
@@ -617,12 +652,14 @@ def apply_tactics_to_edit_buffer(
         "matched_total": len(matched),
         "exact_count": exact_count,
         "remap_count": remap_count,
+        "archetype_count": archetype_count,
         "skipped_count": len(skipped),
         "xi_reordered": xi_reordered,
         "adv_remapped": adv_remapped_total,
         "adv_cleared": adv_cleared_total,
         "by_league": dict(sorted(by_league.items(), key=lambda kv: (-kv[1], kv[0]))),
         "remapped": sorted(remapped_list, key=lambda x: x[2]),
+        "archetypes": sorted(archetypes_applied, key=lambda x: x[1]),
         "skipped": skipped,
         "samples": sorted(samples, key=lambda x: x["tid"]),
     }
@@ -631,7 +668,8 @@ def apply_tactics_to_edit_buffer(
 def _print_report(report: dict) -> None:
     print(
         f"Klashman tactics: matched={report['matched_total']} "
-        f"(exact={report['exact_count']}, remapped={report['remap_count']}), "
+        f"(exact={report['exact_count']}, remapped={report['remap_count']}, "
+        f"archetypes={report.get('archetype_count', 0)}), "
         f"skipped={report['skipped_count']}, xi_reordered={report['xi_reordered']}, "
         f"adv_remapped={report['adv_remapped']}, adv_cleared={report['adv_cleared']}"
     )
@@ -642,6 +680,12 @@ def _print_report(report: dict) -> None:
     print(f"\nRemapped teams ({len(report['remapped'])}):")
     for ktid, kn, btid, bn in report["remapped"]:
         print(f"  FL26 {ktid:>5} ({kn}) -> BMPES {btid:>5} ({bn})")
+
+    archetypes = report.get("archetypes", [])
+    if archetypes:
+        print(f"\nArchetype teams ({len(archetypes)}):")
+        for btid, bn, aname in archetypes:
+            print(f"  BMPES {btid:>5} ({bn}) <- {aname}")
 
     collisions = [s for s in report["skipped"] if str(s.get("reason", "")).startswith("collision:")]
     print(f"\nProtected same-ID collisions ({len(collisions)}):")
@@ -698,7 +742,13 @@ def main() -> None:
         with open(ce_path, "rb") as f:
             ce_bytes = zlib.decompress(f.read()[16:])
 
-    report = apply_tactics_to_edit_buffer(buf, tactics_dir, ce_bytes=ce_bytes, leagues_cfg=leagues_cfg)
+    report = apply_tactics_to_edit_buffer(
+        buf,
+        tactics_dir,
+        ce_bytes=ce_bytes,
+        leagues_cfg=leagues_cfg,
+        archetype_map=cfg.get("tactics_archetypes"),
+    )
     _print_report(report)
 
     if args.apply:
@@ -708,6 +758,27 @@ def main() -> None:
         parts["data"] = bytes(buf)
         new_edit_blob = encrypt_pes21_parts(parts)
         atomic_write_bytes(edit_path, new_edit_blob)
+
+        pes21_hook_synced = False
+        game_dir = os.path.expanduser(cfg.get("game_dir", "")) if cfg.get("game_dir") else ""
+        pes21_hook_dir = os.path.join(game_dir, "PES21_Hook") if game_dir else ""
+        if (
+            cfg.get("sync_pes21_hook_edit", True)
+            and pes21_hook_dir
+            and os.path.isdir(pes21_hook_dir)
+        ):
+            hook_edit_path = os.path.join(pes21_hook_dir, os.path.basename(edit_path))
+            new_edit_sha = sha256_bytes(new_edit_blob)
+            hook_sha = None
+            if os.path.isfile(hook_edit_path):
+                with open(hook_edit_path, "rb") as f:
+                    hook_sha = sha256_bytes(f.read())
+            if hook_sha != new_edit_sha:
+                if os.path.isfile(hook_edit_path):
+                    shutil.copy2(hook_edit_path, f"{hook_edit_path}.{ts}.bak")
+                atomic_write_bytes(hook_edit_path, new_edit_blob)
+                pes21_hook_synced = True
+                print(f"Synced {os.path.basename(edit_path)} -> {hook_edit_path}")
 
         manifest_data: dict = {}
         if os.path.exists(manifest_path):
@@ -719,6 +790,7 @@ def main() -> None:
             "tactics_applied_at": ts,
             "tactics_matched": report["matched_total"],
             "tactics_backup": backup_path,
+            "pes21_hook_synced": pes21_hook_synced,
         })
         atomic_write_bytes(manifest_path, json.dumps(manifest_data, indent=2).encode("utf-8"))
         print(f"\nApplied! Backup saved to: {backup_path}")

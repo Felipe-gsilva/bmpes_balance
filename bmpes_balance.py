@@ -563,7 +563,13 @@ def main() -> None:
     tactics_dir_raw = args.tactics_dir or cfg.get("tactics_dir", "")
     tactics_dir = os.path.expanduser(tactics_dir_raw) if tactics_dir_raw else ""
     if cfg.get("tactics_enabled", False) and not args.no_tactics and tactics_dir and os.path.isdir(tactics_dir):
-        tactics_report = apply_tactics_to_edit_buffer(buf, tactics_dir, ce_bytes=ce, leagues_cfg=leagues_cfg)
+        tactics_report = apply_tactics_to_edit_buffer(
+            buf,
+            tactics_dir,
+            ce_bytes=ce,
+            leagues_cfg=leagues_cfg,
+            archetype_map=cfg.get("tactics_archetypes"),
+        )
 
     # 5. Self-sufficient Huber Log-Linear Market Value Surrogate on Player.bin
     p_raw = bytearray(zlib.decompress(pbin_cur[16:]))
@@ -638,6 +644,7 @@ def main() -> None:
         print(
             f"Klashman Tactics: matched={tactics_report['matched_total']} "
             f"(exact={tactics_report['exact_count']}, remapped={tactics_report['remap_count']}, "
+            f"archetypes={tactics_report.get('archetype_count', 0)}, "
             f"xi_reordered={tactics_report['xi_reordered']}, "
             f"adv_remapped={tactics_report['adv_remapped']}, adv_cleared={tactics_report['adv_cleared']})"
         )
