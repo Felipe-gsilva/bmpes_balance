@@ -206,6 +206,8 @@
           "RealAddedTime.lua",
           "KickoffToss.lua",
           "noregens.lua",
+          "MatchFocus.lua",
+          "ExPlayerBoo.lua",
           "GFX_lod.lua",
           "reactive_nets_physics.lua"
         ]

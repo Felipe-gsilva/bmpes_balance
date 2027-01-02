@@ -446,6 +446,8 @@ class TestSiderSync(unittest.TestCase):
             "RealAddedTime.lua",
             "KickoffToss.lua",
             "noregens.lua",
+            "MatchFocus.lua",
+            "ExPlayerBoo.lua",
         ):
             self.assertIn(mod, all_lua_entries)
         self.assertEqual(len(cfg.get("tactics_archetypes", {})), 20)
